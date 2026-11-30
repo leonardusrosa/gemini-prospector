@@ -254,3 +254,7 @@ If a runtime cannot satisfy a mandatory capability for the requested stage:
 4. do not downgrade a hard gate merely to support that runtime.
 
 Portability means alternate capability providers and explicit fallbacks, not lower quality bars.
+
+
+### GPT-Taste creative direction for image-first Engine C (mandatory)
+Read the real installed gpt-taste skill and the project-specific `prospector-de-sites/skills/engine-c-taste-adapter/SKILL.md` before image generation, at independent design selection and at post-browser visual parity review. The adapter explicitly overrides aesthetic prescriptions, not craft standards. No fixed typography, bento, AIDA, random style selection, mandatory GSAP, stock placeholders or prior-lead baseline. New v5 stages fail closed without actual skill path/hash and adapter evidence, independent reviewer decisions and concrete witnesses. This takes precedence over the legacy portable-critic substitution for Engine C v5 only. No implementation before a real selected image and independent taste judgment. No claim of automatic visual judgment by the structural gate.

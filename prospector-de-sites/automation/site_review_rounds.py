@@ -29,6 +29,7 @@ import hero_site_gate
 import menu_catalog_gate
 import component_research
 import design_history_gate
+import taste_review_gate
 
 STAGES = (
     "FACTS_AND_IDENTITIES",
@@ -251,6 +252,9 @@ def _stage_content_checks(stage: str, artifact: dict, current: dict) -> None:
                 all_images.add(mobile_sha)
             if len(contexts)!=3 or len(all_images)!=6:
                 raise ValueError("Distinct generation contexts and six distinct original mock images required")
+            for candidate in candidates:
+                taste_review_gate.taste_read(candidate.get("tasteRead"))
+
 
     elif stage == "INDEPENDENT_DESIGN_DIRECTION":
         if current.get("schemaVersion",3)>=5:
@@ -481,6 +485,8 @@ def independent_review(run: dict, report_path: Path) -> dict:
             raise ValueError("Reviewer evidence file must exist")
         if digest != file_hash(Path(evidence)):
             raise ValueError("Review evidence file hash mismatch")
+    if verdict=="PASS" and run.get("schemaVersion",3)>=5 and stage in taste_review_gate.DECISIONS:
+        taste_review_gate.review(report.get("tasteReview"),stage)
     # A source + media rights audit is always performed on its own stage.
     if verdict == "PASS" and stage in {"FACTS_AND_IDENTITIES",
                                        "MEDIA_RIGHTS_AND_RELEVANCE"}:
