@@ -236,6 +236,22 @@ def _stage_content_checks(stage: str, artifact: dict, current: dict) -> None:
             digests.append(digest)
         if len(set(digests)) != 3:
             raise ValueError("Engine C candidates must not share the same image bytes")
+        if current.get("schemaVersion",3)>=5:
+            contexts=set()
+            all_images=set(digests)
+            for candidate in candidates:
+                if candidate.get("generationMethod")!="image-model" or candidate.get("baselineMode")!="business_sources_only_no_prior_layout_or_css":
+                    raise ValueError("Original image-model generation required; code screenshots are not candidates")
+                if Path(candidate["imageFile"]).suffix.lower()!=".png":
+                    raise ValueError("Original desktop mock must be PNG")
+                design_history_gate.visual({"path":candidate["imageFile"],"sha256":candidate["imageSha256"]},"desktop")
+                context=component_research.file_ref(candidate.get("generationContext"))
+                contexts.add(file_hash(context))
+                mobile_sha=design_history_gate.visual(candidate.get("mobileMock"),"mobile")
+                all_images.add(mobile_sha)
+            if len(contexts)!=3 or len(all_images)!=6:
+                raise ValueError("Distinct generation contexts and six distinct original mock images required")
+
     elif stage == "INDEPENDENT_DESIGN_DIRECTION":
         if current.get("schemaVersion",3)>=5:
             previous=current["stageState"]["ENGINE_C_CANDIDATES"]

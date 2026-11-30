@@ -155,8 +155,20 @@ class ReviewCycleTests(unittest.TestCase):
         for index, name in enumerate(("A", "B", "C")):
             p = self.folder / f"candidate-{name}.png"
             make_png(p, 1200 + index, 800)
+            m=self.folder/f"mobile-{name}.png"
+            make_png(m,390+index,844)
+            context=self.folder/f"context-{name}.txt"
+            context.write_text("synthetic test-only context "+name,encoding="utf-8")
             imgs.append({"id": name, "generatorId": "generation-agent",
-                         "imageFile": str(p), "imageSha256": cycle.file_hash(p)})
+                         "imageFile": str(p), "imageSha256": cycle.file_hash(p),
+                         "generationMethod":"image-model",
+                         "baselineMode":"business_sources_only_no_prior_layout_or_css",
+                         "generationContext":{"path":str(context),"sha256":cycle.file_hash(context)},
+                         "mobileMock":{"path":str(m),"sha256":cycle.file_hash(m)}})
+        with self.assertRaisesRegex(ValueError,"image-model"):
+            self.submit(candidates=[dict(imgs[0],generationMethod="html-screenshot"),*imgs[1:]])
+        with self.assertRaisesRegex(ValueError,"Distinct generation"):
+            self.submit(candidates=[imgs[0],dict(imgs[1],generationContext=imgs[0]["generationContext"]),imgs[2]])
         self.submit(candidates=imgs)
         cycle.independent_review(self.run, self.report("PASS"))
         self.assertEqual(cycle.current_stage(self.run), "INDEPENDENT_DESIGN_DIRECTION")

@@ -64,7 +64,9 @@ def audit(ref,run,candidate_artifact):
     require(report.get("baselineMode")=="business_sources_only_no_prior_layout_or_css","Prior layouts must not be generation baselines")
     for cid,c in candidates.items():
         require(visual(c.get("desktop"),"desktop")==byid[cid]["imageSha256"],"Candidate desktop must match selected mock bytes")
-        visual(c.get("mobile"),"mobile")
+        mobile_sha=visual(c.get("mobile"),"mobile")
+        if byid[cid].get("mobileMock"):
+            require(mobile_sha==byid[cid]["mobileMock"]["sha256"],"Candidate mobile must match original mock bytes")
         pairs=c.get("historyComparisons")
         require(isinstance(pairs,list) and len(pairs)==len(expected) and {(r.get("slug"),r.get("url")) for r in pairs}==set(expected),"Each candidate must be compared with every CRM site")
         for comparison in pairs:compare(comparison)
