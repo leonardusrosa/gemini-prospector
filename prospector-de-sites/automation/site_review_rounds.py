@@ -28,6 +28,7 @@ import hero_motion
 import hero_site_gate
 import menu_catalog_gate
 import component_research
+import design_history_gate
 
 STAGES = (
     "FACTS_AND_IDENTITIES",
@@ -153,7 +154,7 @@ def new_run(manifest_path: Path) -> dict:
     # source/media rights. Independent research review remains its own stage.
     site_research.audit_research_manifest(manifest)
     return {
-        "schemaVersion": 4, "leadSlug": slug,
+        "schemaVersion": 5, "leadSlug": slug,
         "sourceManifest": str(Path(manifest_path).resolve()),
         "sourceManifestSha256": file_hash(manifest_path),
         "stages": list(STAGES),
@@ -236,11 +237,23 @@ def _stage_content_checks(stage: str, artifact: dict, current: dict) -> None:
         if len(set(digests)) != 3:
             raise ValueError("Engine C candidates must not share the same image bytes")
     elif stage == "INDEPENDENT_DESIGN_DIRECTION":
+        if current.get("schemaVersion",3)>=5:
+            previous=current["stageState"]["ENGINE_C_CANDIDATES"]
+            if previous.get("status")!="PASS_REVIEWED" or not previous.get("artifact"):
+                raise ValueError("Independent candidates required before CRM design comparison")
+            if file_hash(Path(previous["artifact"]))!=previous.get("artifactSha256"):
+                raise ValueError("Candidate artifact changed")
+            design_history_gate.audit(artifact.get("crmDesignHistory"),current,read_json(Path(previous["artifact"])))
         if current.get("schemaVersion",3)>=4:
             component_research.audit_reference(artifact.get("componentResearch"),current["leadSlug"],source_hash=current["sourceManifestSha256"])
         experiment_dir = artifact.get("engineCExperimentDirectory")
         if not isinstance(experiment_dir, str):
             raise ValueError("Engine C source experiment directory required")
+        if current.get("schemaVersion",3)>=5:
+            for candidate in read_json(Path(previous["artifact"]))["candidates"]:
+                mock=Path(experiment_dir)/"mocks"/("candidate-"+candidate["id"].lower()+".png")
+                if not mock.is_file() or file_hash(mock)!=candidate["imageSha256"]:
+                    raise ValueError("Selector mock differs from CRM-compared candidate")
         # Recompute all hard gates/scores, bind all three original mock hashes,
         # and reject legacy evaluations without independent context metadata.
         bridge_result = engine_c_bridge.audit_experiment(Path(experiment_dir))
@@ -433,6 +446,10 @@ def independent_review(run: dict, report_path: Path) -> dict:
         raise ValueError("Independent reviewer identity missing")
     if reviewer == entry["authorId"]:
         raise ValueError("Self-reviewed artifact cannot pass or fail a stage")
+    if stage=="INDEPENDENT_DESIGN_DIRECTION" and run.get("schemaVersion",3)>=5:
+        history=design_history_gate.load_ref(artifact["crmDesignHistory"])
+        if history.get("reviewerId")!=reviewer:
+            raise ValueError("CRM visual history reviewer must match independent stage reviewer")
     verdict = report.get("verdict")
     if verdict not in VALID_RESULTS:
         raise ValueError("Invalid review verdict")
@@ -537,8 +554,8 @@ def main() -> int:
             result = new_run(args.research)
         else:
             result = read_json(args.run)
-            if result.get("schemaVersion") not in (3,4) or result.get("stages") != list(STAGES):
-                raise ValueError("Old review protocol; start a new isolated v4 run")
+            if result.get("schemaVersion") not in (3,4,5) or result.get("stages") != list(STAGES):
+                raise ValueError("Old review protocol; start a new isolated v5 run")
             verify_chain(result)
             if args.action == "submit":
                 submit_artifact(result, args.stage, args.artifact, args.author)

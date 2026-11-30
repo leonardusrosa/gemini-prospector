@@ -14,9 +14,7 @@ Engine B provides a high-fidelity, component-driven React architecture using Nex
 `gpt-taste` is the creative director for prospect frontend design.
 Before writing component code, 3 structural layout concepts must be defined:
 
-1. **Editorial Architecture**: High typographic hierarchy, asymmetric layouts, expansive negative space.
-2. **Layered Cinematic Depth**: Media-plane immersion, overlapping visual panels, subtle parallax depth.
-3. **Structured Bento Showcase**: Information density balance, tactile interactive cards, high-contrast accenting.
+Generate three genuinely divergent structural concepts from the business evidence; no predefined style categories.
 
 Pre-code requirement:
 - Select 1 structural concept and log selection rationale.
@@ -27,11 +25,11 @@ Pre-code requirement:
 ## 2. Design DNA (7 Canonical Fields)
 
 Every site generated with Engine B records:
-1. `heroGrammar`: Full-bleed visual plane, overlaid copy, asymmetric split.
+1. `heroGrammar`: Business-specific composition within required hero capability.
 2. `paletteFamily`: Contextual, high-contrast, accessible HSL palette tokens.
-3. `typographyCharacter`: Modern sans/editorial pair, balanced line lengths.
-4. `layoutGrammar`: Section rhythms, alternating density, fluid container constraints.
-5. `motionLanguage`: Smooth spring dynamics, scroll reveals, tactile hover feedback.
+3. `typographyCharacter`: Business-specific typography strategy; no preferred family.
+4. `layoutGrammar`: Independent section composition, geometry and content sequence.
+5. `motionLanguage`: Purposeful business-specific motion and interaction; no default motion vocabulary.
 6. `reviewTreatment`: Source-neutral badges, verified text integrity, tactile cards.
 7. `signatureModule`: Dedicated interactive micro-app (e.g. before/after slider).
 
@@ -122,3 +120,12 @@ For every section category (hero, navigation, products_menu, gallery, services, 
 ### Decorative hero video controls (owner rule)
 
 Never add a visible Play film, Pause film, Resume film or Replay film button, native video control bar, or similar media-player chrome to a decorative website hero. Keep the hero focused on business content and primary CTA. Use muted inline playback, appropriate responsive assets, offscreen pause, static failure/reduced-motion fallback and a deliberate ending. Do not add an endless autoplay loop merely to compensate for removing the button. This rule does not apply to intentionally user-controlled content videos or accessibility controls outside the decorative hero. Before public release, independently check applicable accessibility requirements for automatically moving content (including WCAG 2.2.2); if necessary use an accessible site-level motion preference or a shorter/static treatment rather than restoring hero film chrome. Do not claim reduced-motion support alone establishes WCAG compliance.
+
+
+### Design agnosticism and CRM-wide visual history (canonical)
+
+Standardize capabilities and safety, never aesthetics. Generate three genuinely divergent, business-specific visual concepts from business evidence and functional requirements, not past lead HTML/CSS, templates, fixed style categories or inherited design tokens. No default editorial, cinematic-dark, serif-luxury, bento, industrial-condensed, or any other aesthetic. Required full-viewport hero motion and responsive functionality are capabilities, not stylistic prescriptions. Do not treat the examples in older skills as preferred aesthetics. Preserve approved functional logic, evidence, rights controls and media assets without inheriting their surrounding layout.
+
+Use the active CRM as source of truth: inventory all leads with generated candidate_url, live_url or urlNova, regardless of status (including unpublished proposals, lost and contacted leads). Reconcile distinct URLs, include desktop/mobile screenshots of actual website (not a proposal wrapper or missing media), and observed interaction evidence. Existing local checkouts are preliminary until linked to the exact CRM version; no generic registry or last-five-only sampling. Previous sites are negative references for the independent judge, never input templates for the visual generator. Compare each of three concepts against every recorded CRM website, and each candidate pair against each other, across hero composition, typography, palette, layout geometry, section sequence, navigation and motion language. Require substantive structural differences and concrete observations; recoloring, font swaps, or more animations do not count as new direction. If an actual reference cannot be accessed or observed, record the blocker and do not invent a PASS. Do not bypass preview access restrictions.
+
+New Engine C review runs use schema v5. INDEPENDENT_DESIGN_DIRECTION requires a crmDesignHistory path/SHA-256 reference with a complete fresh active-CRM inventory (all lead rows, totalLeads, observedAt, complete=true, source=active_crm_read_only), hash-bound actual desktop/mobile PNGs plus interaction witness per distinct prior site URL, all A/B/C desktop mocks bound to prior candidate stage, mobile visuals, seven-dimension per-site and pairwise comparisons, independent reviewer ID, and explicit no-prior-baseline mode. The structural validator is not a visual judge and cannot prove truthfulness or inventory completeness independently; the reviewer must inspect actual CRM provenance, screenshots and motion evidence. Legacy runs remain readable but material redesigns start v5. Other engines follow the same authoring rule; their older deterministic gates are not automatically equivalent to v5. After the independent direction is selected, research both component catalogs and adapt only suitable patterns. Recheck implemented desktop/mobile visuals against the selected concept and CRM history before release. No publication implied.

@@ -793,3 +793,6 @@ Além da seção 15, confirme:
 - dimensões intrínsecas evitam CLS evitável;
 - imagens abaixo da dobra estão lazy/async salvo exceção justificada;
 - glass/map/vignette/fades aparecem somente quando justificados pelo caso.
+
+### Design agn?stico obrigat?rio
+Nenhuma est?tica preferencial. Gerar tr?s conceitos independentes a partir das evid?ncias do neg?cio, sem reutilizar HTML/CSS, layout ou tokens est?ticos de outros leads. O hist?rico visual do CRM ativo ? refer?ncia negativa para o avaliador independente, n?o template de gera??o. Seguir o gate v5 e a regra Component Research First ap?s a dire??o visual.

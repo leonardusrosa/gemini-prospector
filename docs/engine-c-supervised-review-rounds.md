@@ -62,7 +62,7 @@ independently observed; never treat a self-authored JSON PASS as authority.
 
 When every stage has independently observed PASS_REVIEWED, the run becomes
 AWAITING_HUMAN_PREVIEW. It **never** becomes production-authorized.
-The review protocol now uses schemaVersion=3; legacy v1/v2 local runs cannot
+The review protocol now uses schemaVersion=5; legacy v1/v2 local runs cannot
 be silently upgraded to skip Client CMS compatibility. They must be
 restarted as new isolated runs. CMS tenant provisioning and actual authenticated
 edit/draft/publish/rollback are still required for final client handoff.
@@ -215,3 +215,12 @@ The stage gate is in `hero_motion.py` and runs in the *ninth-step*
 v3 review protocol, between independent design and implementation. No
 back-filling v2 runs; start new isolated v3 review. See
 `docs/flow-hero-motion-contract.md` for source and output schemas.
+
+
+### Design agnosticism and CRM-wide visual history (canonical)
+
+Standardize capabilities and safety, never aesthetics. Generate three genuinely divergent, business-specific visual concepts from business evidence and functional requirements, not past lead HTML/CSS, templates, fixed style categories or inherited design tokens. No default editorial, cinematic-dark, serif-luxury, bento, industrial-condensed, or any other aesthetic. Required full-viewport hero motion and responsive functionality are capabilities, not stylistic prescriptions. Do not treat the examples in older skills as preferred aesthetics. Preserve approved functional logic, evidence, rights controls and media assets without inheriting their surrounding layout.
+
+Use the active CRM as source of truth: inventory all leads with generated candidate_url, live_url or urlNova, regardless of status (including unpublished proposals, lost and contacted leads). Reconcile distinct URLs, include desktop/mobile screenshots of actual website (not a proposal wrapper or missing media), and observed interaction evidence. Existing local checkouts are preliminary until linked to the exact CRM version; no generic registry or last-five-only sampling. Previous sites are negative references for the independent judge, never input templates for the visual generator. Compare each of three concepts against every recorded CRM website, and each candidate pair against each other, across hero composition, typography, palette, layout geometry, section sequence, navigation and motion language. Require substantive structural differences and concrete observations; recoloring, font swaps, or more animations do not count as new direction. If an actual reference cannot be accessed or observed, record the blocker and do not invent a PASS. Do not bypass preview access restrictions.
+
+New Engine C review runs use schema v5. INDEPENDENT_DESIGN_DIRECTION requires a crmDesignHistory path/SHA-256 reference with a complete fresh active-CRM inventory (all lead rows, totalLeads, observedAt, complete=true, source=active_crm_read_only), hash-bound actual desktop/mobile PNGs plus interaction witness per distinct prior site URL, all A/B/C desktop mocks bound to prior candidate stage, mobile visuals, seven-dimension per-site and pairwise comparisons, independent reviewer ID, and explicit no-prior-baseline mode. The structural validator is not a visual judge and cannot prove truthfulness or inventory completeness independently; the reviewer must inspect actual CRM provenance, screenshots and motion evidence. Legacy runs remain readable but material redesigns start v5. Other engines follow the same authoring rule; their older deterministic gates are not automatically equivalent to v5. After the independent direction is selected, research both component catalogs and adapt only suitable patterns. Recheck implemented desktop/mobile visuals against the selected concept and CRM history before release. No publication implied.
