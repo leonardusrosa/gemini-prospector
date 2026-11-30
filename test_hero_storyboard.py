@@ -50,6 +50,27 @@ class StoryboardTests(unittest.TestCase):
     def finish(self,step,artifact=None,failed=False):
         a=artifact or self.file(step+str(len(self.job["entries"]))+(".mp4" if step.endswith("video") else ".jpg"),step.encode())
         return flow.reconcile(self.job,"flow-a",90,self.evidence["path"],outcome="failed" if failed else "downloaded",artifact=None if failed else a["path"])
+    def test_horizontal_profile_compiles_native_output_and_no_leakage(self):
+        for name,v in self.plan["variants"].items():
+            original=v["videoPrompt"]
+            self.assertEqual(compile_video_prompt(v),original)
+            v["storyboardProfile"]="horizontal_action_strip_v1"
+            v["storyboardPrompt"]="Four panels in a single horizontal row, left to right, showing the assembly sequence."
+            v["videoPrompt"]=compile_video_prompt(v)
+            self.assertIn(v["aspectRatio"],v["videoPrompt"])
+            self.assertIn("action guidance only",v["videoPrompt"])
+            self.assertIn("No grid, inset, split screen or duplicated subject",v["videoPrompt"])
+            self.assertNotEqual(original,v["videoPrompt"])
+        validate_plan(self.plan)
+    def test_horizontal_profile_rejects_wrong_layout_and_unknown_profile(self):
+        v=self.plan["variants"]["desktop"]
+        v["storyboardProfile"]="horizontal_action_strip_v1"
+        v["videoPrompt"]=compile_video_prompt(v)
+        with self.assertRaisesRegex(ValueError,"Horizontal action strip"):
+            validate_plan(self.plan)
+        v["storyboardProfile"]="unverified"
+        with self.assertRaisesRegex(ValueError,"Unsupported storyboard profile"):
+            compile_video_prompt(v)
     def test_budget_and_source(self):
         self.assertEqual(validate_plan(self.plan)["storyboardsPlanned"],2)
         research={"leadSlug":self.plan["leadSlug"],"noOutbound":True,"assets":[]}

@@ -51,6 +51,12 @@ def compile_video_prompt(variant):
     opening = f"One continuous {duration:g}-second {variant['aspectRatio']} shot. Use supplied first and last frames."
     if d["version"] == 7:
         opening = f"One {duration:g}-second {variant['aspectRatio']} full-screen shot. Follow storyboard panels left to right; never show the grid."
+    if "storyboardProfile" in variant:
+        if d["version"] != 7 or variant["storyboardProfile"] != "horizontal_action_strip_v1":
+            raise ValueError("Unsupported storyboard profile")
+        opening = (f"One continuous {duration:g}-second {variant['aspectRatio']} shot. "
+                   "Use panels left to right as action guidance only. Rebuild one full-screen scene from frame one. "
+                   "No grid, inset, split screen or duplicated subject.")
     if d["version"] == 1:
         continuity = concrete(d.get("continuity"), "continuity")
         lines = timed_lines(d.get("beats"), duration)
@@ -158,6 +164,11 @@ def validate_direction(variant):
                     "panelCount":4,"fullScreenOutput":True}:
             raise ValueError("V7 requires the Flow storyboard ingredient route")
         concrete(variant.get("storyboardPrompt"), "storyboard prompt")
+        if variant.get("storyboardProfile") == "horizontal_action_strip_v1":
+            brief=variant["storyboardPrompt"].lower()
+            if not all(term in brief for term in ("horizontal row","left to right","four")):
+                raise ValueError("Horizontal action strip requires four panels in one horizontal row, left to right")
+
         panels=variant.get("storyboardPanels")
         if not isinstance(panels,list) or len(panels)!=4:
             raise ValueError("Four ordered storyboard panels required")
