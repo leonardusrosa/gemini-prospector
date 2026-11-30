@@ -76,3 +76,77 @@ class DesignHistoryTests(unittest.TestCase):
         landscape=self.png("wrong-mobile",1536,1024)
         with self.assertRaisesRegex(ValueError,"Wrong visual evidence viewport"):
             gate.visual(landscape,"mobile",original_mock=True)
+
+    def phase_aware(self):
+        self.report.update(schemaVersion=2,motionStatus="PENDING_BROWSER_REVIEW")
+        for c,entry in self.report["candidates"].items():
+            entry["motionIntent"]=self.save("intent-"+c+".json",{
+                "candidateId":c,"status":"PROPOSED_NOT_EXECUTED",
+                "desktopSha256":entry["desktop"]["sha256"],"mobileSha256":entry["mobile"]["sha256"],
+                "hero":"Proposed native one-shot responsive video.",
+                "interactions":"Proposed step transitions and selection feedback.",
+                "reducedMotion":"Proposed static poster and reduced motion fallback."})
+        comparisons=self.report["candidateComparisons"]+[r for c in self.report["candidates"].values() for r in c["historyComparisons"]]
+        for r in comparisons:
+            r["dimensions"]["motion_language"]="not_observed"
+            r.update(verdict="STATIC_DISTINCT_RUNTIME_PENDING",motionBasis="proposed_not_runtime_verified",
+                     motionObservation="Synthetic fixture; runtime comparison explicitly deferred.")
+        return comparisons
+
+    def test_phase_aware_requires_static_evidence_and_pending_runtime(self):
+        comparisons=self.phase_aware()
+        self.assertEqual(self.audit(),"independent-judge")
+        comparisons[0]["dimensions"]["palette"]="not_observed"
+        with self.assertRaisesRegex(ValueError,"Unobserved static"):self.audit()
+
+    def test_phase_aware_no_motion_based_static_score(self):
+        comparisons=self.phase_aware()
+        c=comparisons[0]
+        c["dimensions"]={k:"similar" for k in gate.DIMENSIONS}
+        for k in ("palette","layout_geometry","motion_language"):c["dimensions"][k]="distinct"
+        with self.assertRaisesRegex(ValueError,"Insufficient structural diversity"):self.audit()
+
+    def test_phase_aware_cannot_claim_runtime_pass(self):
+        self.phase_aware()
+        self.report["motionStatus"]="RUNTIME_REVIEWED"
+        with self.assertRaisesRegex(ValueError,"cannot be cleared"):self.audit()
+
+    def test_phase_aware_requires_hash_bound_motion_intent(self):
+        self.phase_aware()
+        entry=self.report["candidates"]["A"]
+        intent=gate.load_ref(entry["motionIntent"]);intent["desktopSha256"]="b"*64
+        entry["motionIntent"]=self.save("wrong-intent.json",intent)
+        with self.assertRaisesRegex(ValueError,"bind original"):self.audit()
+
+    def runtime_fixture(self):
+        self.phase_aware()
+        history=self.save("phase-aware-history.json",self.report)
+        shots={"desktop":self.desktop,"mobile":self.mobile}
+        witness=self.write("runtime.txt","synthetic observed runtime fixture; not actual site evidence")
+        htmlsha="c"*64
+        r={"schemaVersion":1,"historySha256":history["sha256"],"selectedId":"C",
+           "status":"RUNTIME_REVIEWED","screenshots":shots,"htmlSha256":htmlsha,
+           "viewports":{v:{"heroPlaybackObserved":True,"reducedMotionObserved":True,"interactionFeedbackObserved":True,"runtimeEvidence":witness} for v in shots},
+           "historyMotionComparisons":[{"slug":s,"url":u,"motionLanguage":"similar","observations":"Synthetic comparison of observed motion behavior.","historicalMotionEvidence":witness} for s,u in self.keys]}
+        return history,shots,htmlsha,r
+
+    def test_runtime_review_complete_and_bound(self):
+        history,shots,htmlsha,r=self.runtime_fixture()
+        def audit():return gate.browser_motion_audit(self.save("runtime.json",r),history,"C",shots,htmlsha)
+        self.assertEqual(audit()["status"],"RUNTIME_REVIEWED")
+        r["htmlSha256"]="b"*64
+        with self.assertRaisesRegex(ValueError,"implementation HTML"):audit()
+
+    def test_runtime_review_blocks_unknown_motion_and_missing_urls(self):
+        history,shots,htmlsha,r=self.runtime_fixture()
+        def audit():return gate.browser_motion_audit(self.save("runtime.json",r),history,"C",shots,htmlsha)
+        r["historyMotionComparisons"][0]["motionLanguage"]="not_observed"
+        with self.assertRaisesRegex(ValueError,"Unobserved historical motion"):audit()
+        r["historyMotionComparisons"].pop(0)
+        with self.assertRaisesRegex(ValueError,"every CRM reference"):audit()
+
+    def test_runtime_review_requires_both_viewports_and_reduced_motion(self):
+        history,shots,htmlsha,r=self.runtime_fixture()
+        r["viewports"]["mobile"]["reducedMotionObserved"]=False
+        with self.assertRaisesRegex(ValueError,"Observed playback"):
+            gate.browser_motion_audit(self.save("runtime.json",r),history,"C",shots,htmlsha)

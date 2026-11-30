@@ -408,6 +408,25 @@ def _stage_content_checks(stage: str, artifact: dict, current: dict) -> None:
                       "primaryCtaVisible", "navigationWorks"):
             if artifact.get("checks", {}).get(check) is not True:
                 raise ValueError("Browser evidence lacks required observed check: " + check)
+        direction=current["stageState"].get("INDEPENDENT_DESIGN_DIRECTION",{})
+        if direction.get("status")=="PASS_REVIEWED" and direction.get("artifact"):
+            direction_path=Path(direction["artifact"])
+            if file_hash(direction_path)!=direction.get("artifactSha256"):
+                raise ValueError("Independent design direction artifact changed")
+            design=read_json(direction_path)
+            history=design.get("crmDesignHistory")
+            if history and design_history_gate.load_ref(history).get("schemaVersion")==2:
+                cms=current["stageState"].get("CLIENT_CMS_COMPATIBILITY",{})
+                if cms.get("status")!="PASS_REVIEWED" or not cms.get("artifact"):
+                    raise ValueError("Runtime motion must bind the approved CMS implementation")
+                cms_path=Path(cms["artifact"])
+                if file_hash(cms_path)!=cms.get("artifactSha256"):
+                    raise ValueError("Approved CMS implementation artifact changed")
+                cms_artifact=read_json(cms_path)
+                html=Path(cms_artifact["htmlFile"])
+                if file_hash(html)!=cms_artifact.get("htmlSha256"):
+                    raise ValueError("Approved CMS implementation HTML changed")
+                design_history_gate.browser_motion_audit(artifact.get("crmMotionRuntimeReview"),history,design.get("winner"),screenshots,cms_artifact["htmlSha256"])
     elif stage == "FACTUAL_AND_CONVERSION_RECHECK":
         if artifact.get("deterministicGateExit") != 0:
             raise ValueError("Canonical deterministic site-review gate must pass")
