@@ -58,6 +58,14 @@ class ReviewCycleTests(unittest.TestCase):
         self.run = cycle.new_run(self.manifest)
         self.evidence = self.folder / "independent-source-witness.txt"
         self.evidence.write_text("source inspection recorded in offline synthetic fixture", encoding="utf-8")
+        taste=self.folder/"gpt-taste"/"SKILL.md"
+        taste.parent.mkdir()
+        taste.write_text("synthetic test fixture; not an installed skill",encoding="utf-8")
+        adapter=cycle.taste_review_gate.ADAPTER
+        self.taste_read={"mode":cycle.taste_review_gate.MODE,
+                         "skill":{"path":str(taste),"sha256":cycle.file_hash(taste)},
+                         "adapter":{"path":str(adapter),"sha256":cycle.file_hash(adapter)}}
+
 
     def artifact(self, stage=None, version=1, **kwargs):
         stage = stage or cycle.current_stage(self.run)
@@ -85,6 +93,9 @@ class ReviewCycleTests(unittest.TestCase):
                 "evidenceSha256": cycle.file_hash(self.evidence),
             }] if observations else [],
         }
+        if stage in cycle.taste_review_gate.DECISIONS:
+            data["tasteReview"]={"tasteRead":self.taste_read,"decision":"PASS",
+                                  "reviewEvidence":{"path":str(self.evidence),"sha256":cycle.file_hash(self.evidence)}}
         path = self.folder / f"report-{stage}-{verdict}-{reviewer}.json"
         path.write_text(json.dumps(data), encoding="utf-8")
         return path
@@ -155,8 +166,23 @@ class ReviewCycleTests(unittest.TestCase):
         for index, name in enumerate(("A", "B", "C")):
             p = self.folder / f"candidate-{name}.png"
             make_png(p, 1200 + index, 800)
+            m=self.folder/f"mobile-{name}.png"
+            make_png(m,390+index,844)
+            context=self.folder/f"context-{name}.txt"
+            context.write_text("synthetic test-only context "+name,encoding="utf-8")
             imgs.append({"id": name, "generatorId": "generation-agent",
-                         "imageFile": str(p), "imageSha256": cycle.file_hash(p)})
+                         "imageFile": str(p), "imageSha256": cycle.file_hash(p),
+                         "generationMethod":"image-model",
+                         "tasteRead":self.taste_read,
+                         "baselineMode":"business_sources_only_no_prior_layout_or_css",
+                         "generationContext":{"path":str(context),"sha256":cycle.file_hash(context)},
+                         "mobileMock":{"path":str(m),"sha256":cycle.file_hash(m)}})
+        with self.assertRaisesRegex(ValueError,"image-model"):
+            self.submit(candidates=[dict(imgs[0],generationMethod="html-screenshot"),*imgs[1:]])
+        with self.assertRaisesRegex(ValueError,"Distinct generation"):
+            self.submit(candidates=[imgs[0],dict(imgs[1],generationContext=imgs[0]["generationContext"]),imgs[2]])
+        with self.assertRaisesRegex(ValueError,"GPT-Taste"):
+            self.submit(candidates=[dict(imgs[0],tasteRead=None),*imgs[1:]])
         self.submit(candidates=imgs)
         cycle.independent_review(self.run, self.report("PASS"))
         self.assertEqual(cycle.current_stage(self.run), "INDEPENDENT_DESIGN_DIRECTION")
@@ -182,6 +208,11 @@ class ReviewCycleTests(unittest.TestCase):
         checks = {key: True for key in ("pageErrorsZero", "noHorizontalOverflow",
                                         "primaryCtaVisible", "navigationWorks")}
         self.submit(3, screenshots=images, checks=checks)
+        proof=self.report("PASS")
+        missing=json.loads(proof.read_text(encoding="utf-8"));missing.pop("tasteReview")
+        proof.write_text(json.dumps(missing),encoding="utf-8")
+        with self.assertRaisesRegex(ValueError,"GPT-Taste"):
+            cycle.independent_review(self.run,proof)
         cycle.independent_review(self.run, self.report("PASS"))
         self.assertEqual(cycle.current_stage(self.run), "FACTUAL_AND_CONVERSION_RECHECK")
 

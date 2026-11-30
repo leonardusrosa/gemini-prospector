@@ -24,12 +24,19 @@ import site_research
 import engine_c_bridge
 import cms_compatibility
 import cms_collections_handoff
+import hero_motion
+import hero_site_gate
+import menu_catalog_gate
+import component_research
+import design_history_gate
+import taste_review_gate
 
 STAGES = (
     "FACTS_AND_IDENTITIES",
     "MEDIA_RIGHTS_AND_RELEVANCE",
     "ENGINE_C_CANDIDATES",
     "INDEPENDENT_DESIGN_DIRECTION",
+    "HERO_MOTION_MANUAL_APPROVAL",
     "IMPLEMENTATION_AND_RESPONSIVE",
     "CLIENT_CMS_COMPATIBILITY",
     "BROWSER_VISUAL_AND_INTERACTIONS",
@@ -148,7 +155,7 @@ def new_run(manifest_path: Path) -> dict:
     # source/media rights. Independent research review remains its own stage.
     site_research.audit_research_manifest(manifest)
     return {
-        "schemaVersion": 2, "leadSlug": slug,
+        "schemaVersion": 5, "leadSlug": slug,
         "sourceManifest": str(Path(manifest_path).resolve()),
         "sourceManifestSha256": file_hash(manifest_path),
         "stages": list(STAGES),
@@ -190,6 +197,21 @@ def _stage_content_checks(stage: str, artifact: dict, current: dict) -> None:
         raise ValueError("Artifact stage/schema mismatch")
     if artifact.get("sourceManifestSha256") != current["sourceManifestSha256"]:
         raise ValueError("Artifact must bind to exact initial source manifest SHA")
+    if stage == "FACTS_AND_IDENTITIES":
+        # Research must classify menu availability before generation. A real
+        # restaurant with a menu cannot quietly claim one was not found.
+        research = read_json(Path(current["sourceManifest"]))
+        niche = (research.get("assessment") or {}).get("priorityNiche")
+        if niche in menu_catalog_gate.MENU_NICHES:
+            if research.get("menuStatus") not in {"VERIFIED", "NO_MENU_FOUND"}:
+                raise ValueError("Restaurant research must explicitly classify menu presence")
+            evidence = research.get("menuResearchEvidence")
+            if not isinstance(evidence, dict):
+                raise ValueError("Restaurant menu presence/absence needs independent source evidence")
+            path = evidence.get("path")
+            if (not isinstance(path, str) or not Path(path).is_file()
+                    or file_hash(Path(path)) != evidence.get("sha256")):
+                raise ValueError("Restaurant menu research witness missing or changed")
     if stage == "ENGINE_C_CANDIDATES":
         candidates = artifact.get("candidates")
         if not isinstance(candidates, list) or len(candidates) != 3:
@@ -215,10 +237,43 @@ def _stage_content_checks(stage: str, artifact: dict, current: dict) -> None:
             digests.append(digest)
         if len(set(digests)) != 3:
             raise ValueError("Engine C candidates must not share the same image bytes")
+        if current.get("schemaVersion",3)>=5:
+            contexts=set()
+            all_images=set(digests)
+            for candidate in candidates:
+                if candidate.get("generationMethod")!="image-model" or candidate.get("baselineMode")!="business_sources_only_no_prior_layout_or_css":
+                    raise ValueError("Original image-model generation required; code screenshots are not candidates")
+                if Path(candidate["imageFile"]).suffix.lower()!=".png":
+                    raise ValueError("Original desktop mock must be PNG")
+                design_history_gate.visual({"path":candidate["imageFile"],"sha256":candidate["imageSha256"]},"desktop")
+                context=component_research.file_ref(candidate.get("generationContext"))
+                contexts.add(file_hash(context))
+                mobile_sha=design_history_gate.visual(candidate.get("mobileMock"),"mobile",original_mock=True)
+                all_images.add(mobile_sha)
+            if len(contexts)!=3 or len(all_images)!=6:
+                raise ValueError("Distinct generation contexts and six distinct original mock images required")
+            for candidate in candidates:
+                taste_review_gate.taste_read(candidate.get("tasteRead"))
+
+
     elif stage == "INDEPENDENT_DESIGN_DIRECTION":
+        if current.get("schemaVersion",3)>=5:
+            previous=current["stageState"]["ENGINE_C_CANDIDATES"]
+            if previous.get("status")!="PASS_REVIEWED" or not previous.get("artifact"):
+                raise ValueError("Independent candidates required before CRM design comparison")
+            if file_hash(Path(previous["artifact"]))!=previous.get("artifactSha256"):
+                raise ValueError("Candidate artifact changed")
+            design_history_gate.audit(artifact.get("crmDesignHistory"),current,read_json(Path(previous["artifact"])))
+        if current.get("schemaVersion",3)>=4:
+            component_research.audit_reference(artifact.get("componentResearch"),current["leadSlug"],source_hash=current["sourceManifestSha256"])
         experiment_dir = artifact.get("engineCExperimentDirectory")
         if not isinstance(experiment_dir, str):
             raise ValueError("Engine C source experiment directory required")
+        if current.get("schemaVersion",3)>=5:
+            for candidate in read_json(Path(previous["artifact"]))["candidates"]:
+                mock=Path(experiment_dir)/"mocks"/("candidate-"+candidate["id"].lower()+".png")
+                if not mock.is_file() or file_hash(mock)!=candidate["imageSha256"]:
+                    raise ValueError("Selector mock differs from CRM-compared candidate")
         # Recompute all hard gates/scores, bind all three original mock hashes,
         # and reject legacy evaluations without independent context metadata.
         bridge_result = engine_c_bridge.audit_experiment(Path(experiment_dir))
@@ -230,6 +285,34 @@ def _stage_content_checks(stage: str, artifact: dict, current: dict) -> None:
         if artifact.get("selectionSha256") != (
                 bridge_result["sourceHashes"]["selectionSha256"]):
             raise ValueError("Engine C selector artifact changed; stale selection hash")
+    elif stage == "IMPLEMENTATION_AND_RESPONSIVE":
+        previous=current["stageState"]["HERO_MOTION_MANUAL_APPROVAL"]
+        if previous.get("status") != "PASS_REVIEWED" or not previous.get("artifact"):
+            raise ValueError("Site implementation cannot start before manually approved hero videos")
+        approved_stage=Path(previous["artifact"])
+        if file_hash(approved_stage)!=previous.get("artifactSha256"):
+            raise ValueError("Approved hero stage changed before implementation")
+        hero_stage=read_json(approved_stage)
+        approved_delivery=Path(hero_stage["heroDeliveryFile"])
+        if file_hash(approved_delivery)!=hero_stage.get("heroDeliverySha256"):
+            raise ValueError("Approved hero delivery changed before implementation")
+        delivery=read_json(approved_delivery)
+        html_file=artifact.get("htmlFile")
+        if (not isinstance(html_file,str) or not Path(html_file).is_file()
+                or artifact.get("htmlSha256")!=file_hash(Path(html_file))):
+            raise ValueError("Site implementation must bind actual generated HTML SHA")
+        site_gate=hero_site_gate.audit_site(Path(html_file),delivery)
+        if site_gate["result"]!="APPROVED_HERO_EMBEDDED":
+            raise ValueError("Full-screen hero video cannot be omitted from implementation")
+    elif stage == "HERO_MOTION_MANUAL_APPROVAL":
+        # Requires four exact start/end frame files, two real probed videos
+        # (desktop 16:9, mobile 9:16), independently witnessed readability/
+        # playback/loop tests, and a verified HUMAN approval receipt.
+        # V7 uses the separated owner Ed25519 signing boundary.
+        # If no videos were generated, no approval key exists, or a human
+        # has not approved, this stage cannot advance to implementation.
+        source_manifest = read_json(Path(current["sourceManifest"]))
+        hero_motion.validate_stage_artifact(artifact, source_manifest)
     elif stage == "CLIENT_CMS_COMPATIBILITY":
         html_file = artifact.get("htmlFile")
         if not isinstance(html_file, str) or not Path(html_file).is_file():
@@ -275,6 +358,20 @@ def _stage_content_checks(stage: str, artifact: dict, current: dict) -> None:
             audited = cms_collections_handoff.audit_html(cms_html, plan)
             if audited["result"] != "STRUCTURE_PASS":
                 raise ValueError("Verified menu/services/gallery cards are not CMS editable")
+        if niche in menu_catalog_gate.MENU_NICHES and research.get("menuStatus") == "VERIFIED":
+            catalog_path = artifact.get("menuCatalogFile")
+            if not isinstance(catalog_path, str) or not Path(catalog_path).is_file():
+                raise ValueError("Verified restaurant menu requires on-page source catalog")
+            if file_hash(Path(catalog_path)) != artifact.get("menuCatalogSha256"):
+                raise ValueError("Menu catalog changed after submission")
+            catalog = read_json(Path(catalog_path))
+            if catalog.get("sourceManifestSha256") != current["sourceManifestSha256"]:
+                raise ValueError("Catalog must bind exact immutable research manifest")
+            menu_result = menu_catalog_gate.validate_menu_catalog(
+                catalog, Path(html_file).read_text(encoding="utf-8"),
+                current["leadSlug"], research)
+            if menu_result["result"] != "ON_PAGE_MENU_PASS":
+                raise ValueError("Restaurant menu cannot be redirected instead of embedded")
     elif stage == "BROWSER_VISUAL_AND_INTERACTIONS":
         source_manifest = read_json(Path(current["sourceManifest"]))
         preview_media = any(
@@ -311,6 +408,25 @@ def _stage_content_checks(stage: str, artifact: dict, current: dict) -> None:
                       "primaryCtaVisible", "navigationWorks"):
             if artifact.get("checks", {}).get(check) is not True:
                 raise ValueError("Browser evidence lacks required observed check: " + check)
+        direction=current["stageState"].get("INDEPENDENT_DESIGN_DIRECTION",{})
+        if direction.get("status")=="PASS_REVIEWED" and direction.get("artifact"):
+            direction_path=Path(direction["artifact"])
+            if file_hash(direction_path)!=direction.get("artifactSha256"):
+                raise ValueError("Independent design direction artifact changed")
+            design=read_json(direction_path)
+            history=design.get("crmDesignHistory")
+            if history and design_history_gate.load_ref(history).get("schemaVersion")==2:
+                cms=current["stageState"].get("CLIENT_CMS_COMPATIBILITY",{})
+                if cms.get("status")!="PASS_REVIEWED" or not cms.get("artifact"):
+                    raise ValueError("Runtime motion must bind the approved CMS implementation")
+                cms_path=Path(cms["artifact"])
+                if file_hash(cms_path)!=cms.get("artifactSha256"):
+                    raise ValueError("Approved CMS implementation artifact changed")
+                cms_artifact=read_json(cms_path)
+                html=Path(cms_artifact["htmlFile"])
+                if file_hash(html)!=cms_artifact.get("htmlSha256"):
+                    raise ValueError("Approved CMS implementation HTML changed")
+                design_history_gate.browser_motion_audit(artifact.get("crmMotionRuntimeReview"),history,design.get("winner"),screenshots,cms_artifact["htmlSha256"])
     elif stage == "FACTUAL_AND_CONVERSION_RECHECK":
         if artifact.get("deterministicGateExit") != 0:
             raise ValueError("Canonical deterministic site-review gate must pass")
@@ -369,6 +485,10 @@ def independent_review(run: dict, report_path: Path) -> dict:
         raise ValueError("Independent reviewer identity missing")
     if reviewer == entry["authorId"]:
         raise ValueError("Self-reviewed artifact cannot pass or fail a stage")
+    if stage=="INDEPENDENT_DESIGN_DIRECTION" and run.get("schemaVersion",3)>=5:
+        history=design_history_gate.load_ref(artifact["crmDesignHistory"])
+        if history.get("reviewerId")!=reviewer:
+            raise ValueError("CRM visual history reviewer must match independent stage reviewer")
     verdict = report.get("verdict")
     if verdict not in VALID_RESULTS:
         raise ValueError("Invalid review verdict")
@@ -384,6 +504,8 @@ def independent_review(run: dict, report_path: Path) -> dict:
             raise ValueError("Reviewer evidence file must exist")
         if digest != file_hash(Path(evidence)):
             raise ValueError("Review evidence file hash mismatch")
+    if verdict=="PASS" and run.get("schemaVersion",3)>=5 and stage in taste_review_gate.DECISIONS:
+        taste_review_gate.review(report.get("tasteReview"),stage)
     # A source + media rights audit is always performed on its own stage.
     if verdict == "PASS" and stage in {"FACTS_AND_IDENTITIES",
                                        "MEDIA_RIGHTS_AND_RELEVANCE"}:
@@ -473,8 +595,8 @@ def main() -> int:
             result = new_run(args.research)
         else:
             result = read_json(args.run)
-            if result.get("schemaVersion") != 2 or result.get("stages") != list(STAGES):
-                raise ValueError("Old review protocol; start a new isolated v2 run")
+            if result.get("schemaVersion") not in (3,4,5) or result.get("stages") != list(STAGES):
+                raise ValueError("Old review protocol; start a new isolated v5 run")
             verify_chain(result)
             if args.action == "submit":
                 submit_artifact(result, args.stage, args.artifact, args.author)

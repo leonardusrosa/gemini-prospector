@@ -199,13 +199,13 @@ PASS | FAIL
 ```
 
 ### 4. Cinematic & Anti-Template Design Standard
-Websites must feel distinctive and cinematic when appropriate: full-bleed visual planes, oversized editorial typography, asymmetric layouts, layered depth, split-screen sections, and interactive spaces.
+Websites must have distinctive business-specific art direction, without a default visual vocabulary.
 Banned default: repetitive cookie-cutter stacks (hero -> intro -> 3 service cards -> reviews -> map -> contact).
 Motion: purposeful, accessible (`prefers-reduced-motion`), mobile-safe, zero layout shift.
 
 ### 5. Design DNA & Diversity Enforcement
 Every new site tracks 7 DNA fields: `heroGrammar`, `paletteFamily`, `typographyCharacter`, `layoutGrammar`, `motionLanguage`, `reviewTreatment`, `signatureModule`.
-Diversity gate: compare against last 3-5 published sites.
+Diversity gate: compare actual candidate visuals against the complete active CRM generated-site inventory, including unpublished previews.
 `DESIGN_DIVERSITY: PASS | NEEDS_DIRECTION_CHANGE`. If repeat look is detected, GPT-Taste must alter structural direction.
 
 ### 6. Signature Module Requirement
@@ -487,3 +487,29 @@ messages: 0
 - **Video Hero Standards**: Video must have `autoplay`, `muted`, `playsinline`, `loop`, and `poster`. Decorative video must have no `controls` or audio dependency. `prefers-reduced-motion: reduce` must disable video and show the full-width poster.
 - **Local Media Vendoring**: External Aura CDN URLs in HTML trigger deterministic FAIL. All media must be locally vendored in `assets/`.
 - **Source-Neutral Navigation**: Navbar links must never display vendor/source names (e.g. `Google Reviews`). Use generic labels (`Reviews`, `Testimonials`, `What People Say`). Vendor attribution belongs strictly inside section content.
+
+
+### Component Research First (canonical, 2026-11-30)
+
+Before implementing or materially redesigning ANY major section in any niche or engine, research BOTH 21st.dev and React Bits. Design direction and evidence safety remain authoritative: libraries supply interaction patterns, not site identity. Custom-first is superseded by research-first; use a custom implementation only after documenting why shortlisted patterns are unsuitable. Use public catalog research when MCP is unavailable; record actual attempts, query, source URL, results or observed unavailability, and a hash-bound evidence file. No paid retrieval without authorization. A provider outage is not a silent waiver; independently review the documented fallback. Do not copy code without confirmed commercial-use rights and attribution where required.
+
+For every section category (hero, navigation, products_menu, gallery, services, testimonials, section_transitions, cta, other), record both provider searches, candidate names/URLs and assessments, adapt/custom decision and rationale; nonapplicable optional sections require a reason. Core hero, navigation, transitions and CTA cannot be skipped. The Engine C v4 review run requires a componentResearch path/SHA-256 reference to the v1 report at INDEPENDENT_DESIGN_DIRECTION, bound to the immutable source manifest, before implementation. Legacy v3 runs are not upgraded retroactively; start a new v4 run for material redesign. For new site review manifests set componentResearchPolicyVersion=1 and componentResearch={path,sha256} relative to review folder; active regeneration requires this evidence. Use the same research rules in all engines. Research evidence is structural, not proof of genuine browsing; independent review checks truthfulness, applicability, licenses, accessibility, mobile behavior, performance and reduced motion. Native code adaptation remains preferred over runtime dependency bloat. Existing previews are not retrospectively marked compliant.
+
+
+### Decorative hero video controls (owner rule)
+
+Never add a visible Play film, Pause film, Resume film or Replay film button, native video control bar, or similar media-player chrome to a decorative website hero. Keep the hero focused on business content and primary CTA. Use muted inline playback, appropriate responsive assets, offscreen pause, static failure/reduced-motion fallback and a deliberate ending. Do not add an endless autoplay loop merely to compensate for removing the button. This rule does not apply to intentionally user-controlled content videos or accessibility controls outside the decorative hero. Before public release, independently check applicable accessibility requirements for automatically moving content (including WCAG 2.2.2); if necessary use an accessible site-level motion preference or a shorter/static treatment rather than restoring hero film chrome. Do not claim reduced-motion support alone establishes WCAG compliance.
+
+
+### Design agnosticism and CRM-wide visual history (canonical)
+
+Standardize capabilities and safety, never aesthetics. Generate three genuinely divergent, business-specific visual concepts from business evidence and functional requirements, not past lead HTML/CSS, templates, fixed style categories or inherited design tokens. No default editorial, cinematic-dark, serif-luxury, bento, industrial-condensed, or any other aesthetic. Required full-viewport hero motion and responsive functionality are capabilities, not stylistic prescriptions. Do not treat the examples in older skills as preferred aesthetics. Preserve approved functional logic, evidence, rights controls and media assets without inheriting their surrounding layout.
+
+Use the active CRM as source of truth: inventory all leads with generated candidate_url, live_url or urlNova, regardless of status (including unpublished proposals, lost and contacted leads). Reconcile distinct URLs, include desktop/mobile screenshots of actual website (not a proposal wrapper or missing media), and observed interaction evidence. Existing local checkouts are preliminary until linked to the exact CRM version; no generic registry or last-five-only sampling. Previous sites are negative references for the independent judge, never input templates for the visual generator. Compare each of three concepts against every recorded CRM website, and each candidate pair against each other, across hero composition, typography, palette, layout geometry, section sequence, navigation and motion language. Require substantive structural differences and concrete observations; recoloring, font swaps, or more animations do not count as new direction. If an actual reference cannot be accessed or observed, record the blocker and do not invent a PASS. Do not bypass preview access restrictions.
+
+New Engine C review runs use schema v5. INDEPENDENT_DESIGN_DIRECTION requires a crmDesignHistory path/SHA-256 reference with a complete fresh active-CRM inventory (all lead rows, totalLeads, observedAt, complete=true, source=active_crm_read_only), hash-bound actual desktop/mobile PNGs plus interaction witness per distinct prior site URL, all A/B/C desktop mocks bound to prior candidate stage, mobile visuals, seven-dimension per-site and pairwise comparisons, independent reviewer ID, and explicit no-prior-baseline mode. The structural validator is not a visual judge and cannot prove truthfulness or inventory completeness independently; the reviewer must inspect actual CRM provenance, screenshots and motion evidence. Legacy runs remain readable but material redesigns start v5. Other engines follow the same authoring rule; their older deterministic gates are not automatically equivalent to v5. After the independent direction is selected, research both component catalogs and adapt only suitable patterns. Recheck implemented desktop/mobile visuals against the selected concept and CRM history before release. No publication implied.
+
+
+### Image-first candidate gate (mandatory)
+
+Engine C must generate three original full-page visual concepts directly with an image-generation model in independent contexts, before any website implementation code is authored. No code-rendered screenshots, prior HTML/CSS or prior lead aesthetic reference may serve as candidates. The V5 ENGINE_C_CANDIDATES stage requires generationMethod=image-model, baselineMode=business_sources_only_no_prior_layout_or_css, distinct hash-bound generationContext files, original desktop PNG and original mobileMock path/SHA-256 for each candidate. Six image hashes and three context hashes must be distinct. The independent CRM comparison binds the original desktop and mobile bytes; select before component discovery and implementation. The gate verifies evidence structure, not the authenticity of image generation or temporal sequence; a real independent reviewer must validate these. Historical HTML studies cannot be relabeled. Selected image is the visual parity reference, not DoubleX, On The Spot or any past lead. Historical experiment configs are not valid new lead generation briefs.

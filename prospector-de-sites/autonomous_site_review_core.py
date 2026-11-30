@@ -429,8 +429,30 @@ def check_resource_provenance(manifest: dict, design_read: str, review: Review) 
 
 
 def check_21st_dev(manifest: dict, design_read: str, review: Review) -> None:
-    # 21st.dev MCP is an optional component/interaction resource and never blocks
-    review.check("twenty_first_dev_non_blocking", True, "21st.dev MCP is optional and never blocks publication")
+    # MCP availability itself is not mandatory; component discovery is separately enforced.
+    review.check("twenty_first_dev_non_blocking", True, "MCP access itself is optional; discovery is checked separately")
+
+
+def check_component_research(manifest, design_read, review, base_dir):
+    # Legacy untouched manifests remain readable. New authoring must set v1.
+    active = bool(manifest.get("activeRegeneration") or manifest.get("regenerated")
+                  or str(manifest.get("status","")).lower()=="redesenhado"
+                  or (extract_design_value(design_read,"ACTIVE_REGENERATION") or "").upper() in {"TRUE","YES","1"}
+                  or (extract_design_value(design_read,"REGENERATION") or "").upper() in {"ACTIVE","YES","TRUE","1"})
+    if not active and "componentResearchPolicyVersion" not in manifest:
+        return
+    try:
+        try:
+            from automation.component_research import audit_reference
+        except ImportError:
+            from .automation.component_research import audit_reference
+        if manifest.get("componentResearchPolicyVersion")!=1:
+            raise ValueError("Component research policy v1 required")
+        audit_reference(manifest.get("componentResearch"),manifest.get("slug"),base=base_dir)
+    except (ValueError,OSError,TypeError,KeyError) as exc:
+        review.check("component_research_verified",False,str(exc))
+    else:
+        review.check("component_research_verified",True,"Both component libraries reviewed with section evidence")
 
 
 def check_aura(manifest: dict, design_read: str, review: Review) -> None:
@@ -1997,6 +2019,7 @@ def main() -> int:
     check_signature_section(manifest, html, design_read, review)
     check_resource_provenance(manifest, design_read, review)
     check_21st_dev(manifest, design_read, review)
+    check_component_research(manifest, design_read, review, base_dir)
     check_aura(manifest, design_read, review)
     check_preline(manifest, design_read, review)
     check_hero_visual(manifest, html, design_read, review, base_dir=base_dir)
