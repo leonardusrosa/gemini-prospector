@@ -66,3 +66,13 @@ class DesignHistoryTests(unittest.TestCase):
     def test_incomplete_inventory(self):
         self.inventory["totalLeads"]=4;self.report["inventory"]=self.save("inventory.json",self.inventory)
         with self.assertRaisesRegex(ValueError,"inventory count"):self.audit()
+
+
+    def test_native_mobile_mock_canvas_not_css_viewport(self):
+        native=self.png("native-mobile",1024,1536)
+        self.assertEqual(gate.visual(native,"mobile",original_mock=True),native["sha256"])
+        with self.assertRaisesRegex(ValueError,"Wrong visual evidence viewport"):
+            gate.visual(native,"mobile")
+        landscape=self.png("wrong-mobile",1536,1024)
+        with self.assertRaisesRegex(ValueError,"Wrong visual evidence viewport"):
+            gate.visual(landscape,"mobile",original_mock=True)

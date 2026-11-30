@@ -248,7 +248,7 @@ def _stage_content_checks(stage: str, artifact: dict, current: dict) -> None:
                 design_history_gate.visual({"path":candidate["imageFile"],"sha256":candidate["imageSha256"]},"desktop")
                 context=component_research.file_ref(candidate.get("generationContext"))
                 contexts.add(file_hash(context))
-                mobile_sha=design_history_gate.visual(candidate.get("mobileMock"),"mobile")
+                mobile_sha=design_history_gate.visual(candidate.get("mobileMock"),"mobile",original_mock=True)
                 all_images.add(mobile_sha)
             if len(contexts)!=3 or len(all_images)!=6:
                 raise ValueError("Distinct generation contexts and six distinct original mock images required")

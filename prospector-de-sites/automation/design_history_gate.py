@@ -11,12 +11,19 @@ def require(ok,msg):
     if not ok: raise ValueError(msg)
 def load_ref(ref):
     return json.loads(file_ref(ref).read_text(encoding="utf-8"))
-def visual(ref,viewport):
+def visual(ref,viewport,*,original_mock=False):
     p=file_ref(ref)
     with p.open("rb") as f: h=f.read(24)
     require(h[:8]==b"\x89PNG\r\n\x1a\n" and h[12:16]==b"IHDR","Visual evidence must be PNG")
     w,h=struct.unpack(">II",h[16:24])
-    require((w>=1000 and h>=600) if viewport=="desktop" else (320<=w<=600 and h>=500),"Wrong visual evidence viewport")
+    if viewport=="desktop":
+        valid=w>=1000 and h>=600
+    elif original_mock:
+        # Native raster dimensions describe an image canvas, not CSS viewport width.
+        valid=320<=w<=4096 and 500<=h<=8192 and h/w>=1.4
+    else:
+        valid=320<=w<=600 and h>=500
+    require(valid,"Wrong visual evidence viewport")
     return ref["sha256"]
 def compare(entry):
     require(isinstance(entry,dict) and set(entry.get("dimensions",{}))==set(DIMENSIONS),"All visual dimensions must be compared")
@@ -63,8 +70,8 @@ def audit(ref,run,candidate_artifact):
     require(isinstance(reviewer,str) and bool(reviewer.strip()) and reviewer not in {c.get("generatorId") for c in byid.values()},"Independent visual reviewer required")
     require(report.get("baselineMode")=="business_sources_only_no_prior_layout_or_css","Prior layouts must not be generation baselines")
     for cid,c in candidates.items():
-        require(visual(c.get("desktop"),"desktop")==byid[cid]["imageSha256"],"Candidate desktop must match selected mock bytes")
-        mobile_sha=visual(c.get("mobile"),"mobile")
+        require(visual(c.get("desktop"),"desktop",original_mock=True)==byid[cid]["imageSha256"],"Candidate desktop must match selected mock bytes")
+        mobile_sha=visual(c.get("mobile"),"mobile",original_mock=True)
         if byid[cid].get("mobileMock"):
             require(mobile_sha==byid[cid]["mobileMock"]["sha256"],"Candidate mobile must match original mock bytes")
         pairs=c.get("historyComparisons")
