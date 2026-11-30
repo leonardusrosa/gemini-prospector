@@ -265,7 +265,7 @@ class HeroMotionContractTests(unittest.TestCase):
                               "factualSourceManifestComplete":True},
         }))
         run=rounds.new_run(manifest)
-        self.assertEqual(run["schemaVersion"],3)
+        self.assertEqual(run["schemaVersion"],4)
         self.assertEqual(rounds.STAGES[4],"HERO_MOTION_MANUAL_APPROVAL")
         run["currentStageIndex"]=rounds.STAGES.index("HERO_MOTION_MANUAL_APPROVAL")
         path=self.folder/"stage.json"

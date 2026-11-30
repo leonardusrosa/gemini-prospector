@@ -219,7 +219,7 @@ Healthcare safety invariant: no fabricated medical outcomes or clinical guarante
 
 External UI assets (Aura compositions, 21st.dev components, Preline primitives) are raw material, never the design owner.
 External libraries cannot set site direction.
-Priority: Native build -> Aura reference -> 21st interaction -> Preline primitive -> other.
+Priority: 21st.dev + React Bits research -> brand-specific selection -> native adaptation or justified custom -> complementary resources.
 Every reused resource must log provenance with verified commercial use:
 ```text
 RESOURCE_PROVENANCE:
@@ -486,3 +486,10 @@ To support another CLI:
 5. keep runtime-specific files under `prospector-de-sites/adapters/` or ignored local config.
 
 The target architecture is one Prospector Core, many thin runtime adapters.
+
+
+### Component Research First (canonical, 2026-11-30)
+
+Before implementing or materially redesigning ANY major section in any niche or engine, research BOTH 21st.dev and React Bits. Design direction and evidence safety remain authoritative: libraries supply interaction patterns, not site identity. Custom-first is superseded by research-first; use a custom implementation only after documenting why shortlisted patterns are unsuitable. Use public catalog research when MCP is unavailable; record actual attempts, query, source URL, results or observed unavailability, and a hash-bound evidence file. No paid retrieval without authorization. A provider outage is not a silent waiver; independently review the documented fallback. Do not copy code without confirmed commercial-use rights and attribution where required.
+
+For every section category (hero, navigation, products_menu, gallery, services, testimonials, section_transitions, cta, other), record both provider searches, candidate names/URLs and assessments, adapt/custom decision and rationale; nonapplicable optional sections require a reason. Core hero, navigation, transitions and CTA cannot be skipped. The Engine C v4 review run requires a componentResearch path/SHA-256 reference to the v1 report at INDEPENDENT_DESIGN_DIRECTION, bound to the immutable source manifest, before implementation. Legacy v3 runs are not upgraded retroactively; start a new v4 run for material redesign. For new site review manifests set componentResearchPolicyVersion=1 and componentResearch={path,sha256} relative to review folder; active regeneration requires this evidence. Use the same research rules in all engines. Research evidence is structural, not proof of genuine browsing; independent review checks truthfulness, applicability, licenses, accessibility, mobile behavior, performance and reduced motion. Native code adaptation remains preferred over runtime dependency bloat. Existing previews are not retrospectively marked compliant.

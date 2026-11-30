@@ -34,6 +34,7 @@ jobs:
         run: |
           python test_engine_c_bridge.py
           python test_site_review_rounds.py
+          python -m unittest test_component_research
           python test_cms_compatibility_and_owner_preview.py
           python test_engine_c_cms_collections.py
           python test_menu_catalog_gate.py

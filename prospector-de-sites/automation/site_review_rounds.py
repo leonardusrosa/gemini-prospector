@@ -27,6 +27,7 @@ import cms_collections_handoff
 import hero_motion
 import hero_site_gate
 import menu_catalog_gate
+import component_research
 
 STAGES = (
     "FACTS_AND_IDENTITIES",
@@ -152,7 +153,7 @@ def new_run(manifest_path: Path) -> dict:
     # source/media rights. Independent research review remains its own stage.
     site_research.audit_research_manifest(manifest)
     return {
-        "schemaVersion": 3, "leadSlug": slug,
+        "schemaVersion": 4, "leadSlug": slug,
         "sourceManifest": str(Path(manifest_path).resolve()),
         "sourceManifestSha256": file_hash(manifest_path),
         "stages": list(STAGES),
@@ -235,6 +236,8 @@ def _stage_content_checks(stage: str, artifact: dict, current: dict) -> None:
         if len(set(digests)) != 3:
             raise ValueError("Engine C candidates must not share the same image bytes")
     elif stage == "INDEPENDENT_DESIGN_DIRECTION":
+        if current.get("schemaVersion",3)>=4:
+            component_research.audit_reference(artifact.get("componentResearch"),current["leadSlug"],source_hash=current["sourceManifestSha256"])
         experiment_dir = artifact.get("engineCExperimentDirectory")
         if not isinstance(experiment_dir, str):
             raise ValueError("Engine C source experiment directory required")
@@ -534,8 +537,8 @@ def main() -> int:
             result = new_run(args.research)
         else:
             result = read_json(args.run)
-            if result.get("schemaVersion") != 3 or result.get("stages") != list(STAGES):
-                raise ValueError("Old review protocol; start a new isolated v3 run")
+            if result.get("schemaVersion") not in (3,4) or result.get("stages") != list(STAGES):
+                raise ValueError("Old review protocol; start a new isolated v4 run")
             verify_chain(result)
             if args.action == "submit":
                 submit_artifact(result, args.stage, args.artifact, args.author)

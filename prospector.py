@@ -105,9 +105,14 @@ def static_capabilities() -> dict:
             "path": str(ROOT / "tools" / "aura_index.py"),
         },
         "21stDev": {
-            "role": "optional_resource",
+            "role": "required_research_resource",
             "runtimeProbeRequired": True,
-            "note": "Optional component / interaction primitive resource.",
+            "note": "Required component research; MCP access optional, public catalog fallback.",
+        },
+        "reactBits": {
+            "role": "required_research_resource",
+            "runtimeProbeRequired": False,
+            "note": "Research the public component catalog before building; no mandatory runtime dependency.",
         },
         "preline": {
             "role": "optional_resource",
